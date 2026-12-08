@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WAVE RIDER — Arcade Surfing</title>
+  <link rel="icon" type="image/svg+xml" href="assets/wave-rider-icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas" width="1280" height="720" aria-label="Wave Rider game canvas"></canvas>
+
+    <!-- IN-GAME HUD -->
+    <div id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-top">
+        <div class="hud-brand-level">
+          <div class="hud-brand">WAVE RIDER</div>
+          <div class="hud-level-box">
+            <span id="hud-level-num" class="hud-level-num">LEVEL 1/10</span>
+            <span id="hud-level-name" class="hud-level-name">FIRST RIDE</span>
+          </div>
+        </div>
+
+        <div class="hud-stats">
+          <div class="stat-pill">
+            <span class="stat-label">SCORE</span>
+            <span id="hud-score" class="stat-value">0</span>
+          </div>
+          <div class="stat-pill" id="hud-timer-pill">
+            <span class="stat-label">TIME</span>
+            <span id="hud-timer" class="stat-value">60.0s</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">MARKERS</span>
+            <span id="hud-markers" class="stat-value">0 / 5</span>
+          </div>
+          <div class="stat-pill combo-pill" id="hud-combo-pill">
+            <span class="stat-label">COMBO</span>
+            <span id="hud-combo" class="stat-value">x1</span>
+            <div class="combo-bar-track">
+              <div id="hud-combo-bar" class="combo-bar-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btn-hud-restart" class="icon-btn" title="Restart Level (R)" aria-label="Restart Level">
+            <span>↻</span> RESTART
+          </button>
+          <button id="btn-hud-pause" class="icon-btn" title="Pause Game (ESC)" aria-label="Pause Game">
+            <span>❚❚</span> PAUSE
+          </button>
+        </div>
+      </div>
+
+      <!-- Course Progress Bar -->
+      <div class="course-progress-wrap">
+        <span class="course-tag">START</span>
+        <div class="course-track">
+          <div id="course-fill" class="course-fill"></div>
+          <div id="course-surfer-pin" class="course-surfer-pin">🏄</div>
+        </div>
+        <span class="course-tag finish-tag">FINISH</span>
+      </div>
+
+      <!-- Bottom / Side Meters -->
+      <div class="hud-bottom">
+        <div class="meter-card balance-card">
+          <div class="meter-header">
+            <span class="meter-title">BALANCE</span>
+            <span id="hud-balance-state" class="balance-badge state-green">PERFECT (50)</span>
+          </div>
+          <div class="balance-track">
+            <div class="zone-red-left"></div>
+            <div class="zone-orange-left"></div>
+            <div class="zone-yellow-left"></div>
+            <div class="zone-green"></div>
+            <div class="zone-yellow-right"></div>
+            <div class="zone-orange-right"></div>
+            <div class="zone-red-right"></div>
+            <div id="hud-balance-needle" class="balance-needle" style="left: 50%;"></div>
+          </div>
+          <div class="balance-hints">
+            <span>0 FALL</span>
+            <span>[A/◀]</span>
+            <span>40–60 PERFECT</span>
+            <span>[▶/D]</span>
+            <span>100 FALL</span>
+          </div>
+        </div>
+
+        <div id="hud-energy-card" class="meter-card energy-card hidden">
+          <div class="meter-header">
+            <span class="meter-title">ENERGY</span>
+            <span id="hud-energy-val" class="energy-val">100 / 100</span>
+          </div>
+          <div class="energy-track">
+            <div id="hud-energy-fill" class="energy-fill" style="width: 100%;"></div>
+          </div>
+          <div class="energy-hints">
+            <span>[SPACE] Recover (18)</span>
+            <span>[E] Switch (15)</span>
+            <span>[SHIFT] Carve (12)</span>
+          </div>
+        </div>
+
+        <div id="hud-switch-card" class="meter-card switch-card hidden">
+          <div class="meter-header">
+            <span class="meter-title">SWITCH STATUS</span>
+            <span id="hud-switch-badge" class="switch-badge">READY</span>
+          </div>
+          <div id="hud-switch-status" class="switch-status-text">Approach a beacon and press [E] or touch it.</div>
+        </div>
+      </div>
+
+      <!-- Floating tutorial / lane / wave indicator -->
+      <div id="hud-banner" class="hud-banner hidden"></div>
+    </div>
+
+    <!-- MAIN MENU -->
+    <div id="screen-menu" class="overlay-screen">
+      <div class="menu-card">
+        <div class="game-id-tag">G0112 • ARCADE SURFING</div>
+        <h1 class="game-title">WAVE RIDER</h1>
+        <p class="game-subtitle">Ride dynamic swells, master your balance, trigger tide switches, and conquer all 10 ocean stages.</p>
+        <div class="menu-buttons">
+          <button id="btn-play" class="btn btn-primary">PLAY GAME</button>
+          <button id="btn-level-select" class="btn btn-secondary">LEVEL SELECT</button>
+          <button id="btn-how-to-play" class="btn btn-secondary">HOW TO PLAY</button>
+          <button id="btn-sound-settings" class="btn btn-secondary">SOUND SETTINGS</button>
+        </div>
+        <div class="menu-footer">
+          <span id="menu-progress-summary">Progress: 1 / 10 Levels Unlocked</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL SELECT SCREEN -->
+    <div id="screen-levels" class="overlay-screen hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <h2>SELECT LEVEL</h2>
+          <button id="btn-levels-back" class="btn btn-small">MAIN MENU</button>
+        </div>
+        <div id="levels-grid" class="levels-grid"></div>
+      </div>
+    </div>
+
+    <!-- HOW TO PLAY SCREEN -->
+    <div id="screen-howto" class="overlay-screen hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <h2>HOW TO PLAY</h2>
+          <button id="btn-howto-back" class="btn btn-small">BACK</button>
+        </div>
+        <div class="howto-grid">
+          <div class="howto-block">
+            <h3>SURF CONTROLS</h3>
+            <ul>
+              <li><strong>A / D or ◀ / ▶</strong>: Shift balance left &amp; right against wave slope</li>
+              <li><strong>W / ▲</strong>: Jump over rocks, buoys, mines &amp; breakers</li>
+              <li><strong>S / ▼</strong>: Crouch to stabilize balance on steep waves</li>
+              <li><strong>SPACE</strong>: Balance Recovery pulse (centers balance; uses Energy in Lv 6–10)</li>
+              <li><strong>E</strong>: Activate nearby Environmental Switch (or touch beacon)</li>
+              <li><strong>SHIFT</strong>: Power Carve speed &amp; stability boost (Lv 6–10)</li>
+              <li><strong>R / ESC</strong>: Restart level / Pause game</li>
+            </ul>
+          </div>
+          <div class="howto-block">
+            <h3>BALANCE &amp; COMBOS</h3>
+            <ul>
+              <li>Keep balance inside <span class="txt-green">40–60 (Perfect)</span> for bonus points and combo freeze.</li>
+              <li><span class="txt-yellow">26–39 / 61–74</span> is Unstable; <span class="txt-orange">15–25 / 75–85</span> is Dangerous.</li>
+              <li><span class="txt-red">&lt;15 or &gt;85</span> is Critical — hitting <strong>0 or 100</strong> causes a wipeout!</li>
+              <li>Collect glowing markers consecutively to build your <strong>Combo Multiplier</strong>.</li>
+            </ul>
+          </div>
+          <div class="howto-block">
+            <h3>HAZARDS &amp; SWITCHES (LV 6–10)</h3>
+            <ul>
+              <li>Avoid <strong>Rocks, Debris, Buoys, Sea Mines, Breakers &amp; Currents</strong>.</li>
+              <li><strong>Environmental Switches</strong> alter Wave Direction, Wave Intensity, Currents, or open Safe Routes.</li>
+              <li>Watch your <strong>Energy Meter</strong> in Levels 6–10: grab cyan Energy Orbs, hit checkpoints, and land combos to recharge!</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SOUND SETTINGS SCREEN -->
+    <div id="screen-sound" class="overlay-screen hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>SOUND SETTINGS</h2>
+          <button id="btn-sound-back" class="btn btn-small">BACK</button>
+        </div>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Master Volume</span>
+            <input id="opt-volume" type="range" min="0" max="100" value="70">
+            <span id="opt-volume-val">70%</span>
+          </label>
+          <label class="setting-row">
+            <span>Arcade Sound Effects</span>
+            <input id="opt-sfx" type="checkbox" checked>
+          </label>
+          <label class="setting-row">
+            <span>Ocean Surf Ambience</span>
+            <input id="opt-ambient" type="checkbox" checked>
+          </label>
+        </div>
+        <div class="modal-footer-center">
+          <button id="btn-test-sound" class="btn btn-secondary">TEST SOUND</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAUSE SCREEN -->
+    <div id="screen-pause" class="overlay-screen hidden">
+      <div class="modal-card">
+        <h2>GAME PAUSED</h2>
+        <p id="pause-level-info" class="sub-info">Level 1 — FIRST RIDE</p>
+        <div class="menu-buttons">
+          <button id="btn-resume" class="btn btn-primary">RESUME</button>
+          <button id="btn-pause-restart" class="btn btn-secondary">RESTART LEVEL</button>
+          <button id="btn-pause-sound" class="btn btn-secondary">SOUND SETTINGS</button>
+          <button id="btn-pause-menu" class="btn btn-secondary">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL VICTORY SCREEN -->
+    <div id="screen-victory" class="overlay-screen hidden">
+      <div class="modal-card victory-card">
+        <div class="victory-tag">STAGE CLEAR</div>
+        <h2>LEVEL COMPLETED!</h2>
+        <p id="victory-level-name" class="sub-info">LEVEL 1 — FIRST RIDE</p>
+        <div class="results-grid">
+          <div class="result-item"><span>Markers Collected</span><strong id="vic-markers">5 / 5</strong></div>
+          <div class="result-item"><span>Final Score</span><strong id="vic-score">0</strong></div>
+          <div class="result-item"><span>Maximum Combo</span><strong id="vic-combo">x1</strong></div>
+          <div class="result-item"><span>Remaining Stability</span><strong id="vic-balance">100%</strong></div>
+          <div class="result-item"><span>Remaining Energy</span><strong id="vic-energy">N/A</strong></div>
+          <div class="result-item"><span>Completion Time</span><strong id="vic-time">0.0s</strong></div>
+        </div>
+        <div class="menu-buttons row-buttons">
+          <button id="btn-next-level" class="btn btn-primary">NEXT LEVEL</button>
+          <button id="btn-replay-level" class="btn btn-secondary">REPLAY</button>
+          <button id="btn-victory-menu" class="btn btn-secondary">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME OVER SCREEN -->
+    <div id="screen-gameover" class="overlay-screen hidden">
+      <div class="modal-card gameover-card">
+        <div class="gameover-tag">WIPEOUT</div>
+        <h2 id="gameover-reason">LOST BALANCE!</h2>
+        <p id="gameover-detail" class="sub-info">Your surfboard tilted past the critical limit.</p>
+        <div class="results-grid compact-grid">
+          <div class="result-item"><span>Level</span><strong id="go-level">1/10</strong></div>
+          <div class="result-item"><span>Markers</span><strong id="go-markers">0 / 5</strong></div>
+          <div class="result-item"><span>Score</span><strong id="go-score">0</strong></div>
+          <div class="result-item"><span>Max Combo</span><strong id="go-combo">x1</strong></div>
+        </div>
+        <div class="menu-buttons row-buttons">
+          <button id="btn-retry" class="btn btn-primary">RETRY LEVEL</button>
+          <button id="btn-gameover-menu" class="btn btn-secondary">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FINAL CHAMPIONSHIP SCREEN -->
+    <div id="screen-champion" class="overlay-screen hidden">
+      <div class="modal-card champion-card">
+        <div class="champion-crown">🏆</div>
+        <div class="victory-tag">ALL 10 LEVELS COMPLETED</div>
+        <h2>WAVE RIDER CHAMPION!</h2>
+        <p class="sub-info">You conquered the Ultimate Wave and mastered every ocean trial!</p>
+        <div class="results-grid">
+          <div class="result-item"><span>Levels Completed</span><strong>10 / 10</strong></div>
+          <div class="result-item"><span>Total Score</span><strong id="champ-score">0</strong></div>
+          <div class="result-item"><span>Total Markers</span><strong id="champ-markers">0</strong></div>
+          <div class="result-item"><span>Highest Combo</span><strong id="champ-combo">x1</strong></div>
+          <div class="result-item"><span>Total Time</span><strong id="champ-time">0.0s</strong></div>
+          <div class="result-item"><span>Rank</span><strong>LEGENDARY SURFER</strong></div>
+        </div>
+        <div class="menu-buttons row-buttons">
+          <button id="btn-play-again" class="btn btn-primary">PLAY AGAIN</button>
+          <button id="btn-champ-menu" class="btn btn-secondary">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="audio.js"></script>
+  <script defer src="levels.js"></script>
+  <script defer src="script.js"></script>
+</body>
+</html>
