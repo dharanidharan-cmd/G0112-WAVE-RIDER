@@ -1,0 +1,17 @@
+{
+  "name": "WAVE RIDER — Arcade Surfing",
+  "short_name": "Wave Rider",
+  "description": "G0112 Arcade Surfing game with 10 dynamic ocean stages, balance physics, combos, and tide switches.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#020c1b",
+  "theme_color": "#0284c7",
+  "icons": [
+    {
+      "src": "assets/wave-rider-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
