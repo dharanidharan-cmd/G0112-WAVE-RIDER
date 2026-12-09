@@ -190,6 +190,7 @@
         comboStreak: 0,
         comboTimer: 0,
         recoverCooldown: 0,
+        recoverFlashTimer: 0,
         carveTimer: 0,
         invulnTimer: 0,
         tiltAngle: 0,
@@ -704,6 +705,7 @@
       p.balance = p.balance + (50 - p.balance) * 0.72;
       p.balanceVel *= 0.15;
       p.recoverCooldown = 0.9;
+      p.recoverFlashTimer = 0.45;
       WaveAudio.playRecover();
       this.spawnSplash(SURFER_SCREEN_X, p.y - 20, 16, '#38bdf8', 0.9);
       this.addPopup(SURFER_SCREEN_X, p.y - 68, 'RECOVER!', '#67e8f9');
@@ -919,6 +921,7 @@
       if (this.shakeTime > 0) this.shakeTime -= dt;
 
       p.recoverCooldown = Math.max(0, p.recoverCooldown - dt);
+      p.recoverFlashTimer = Math.max(0, p.recoverFlashTimer - dt);
       p.carveTimer = Math.max(0, p.carveTimer - dt);
       p.invulnTimer = Math.max(0, p.invulnTimer - dt);
       p.laneSwitchCooldown = Math.max(0, p.laneSwitchCooldown - dt);
@@ -1667,6 +1670,16 @@
       }
 
       // Surfer
+      if (p.recoverFlashTimer > 0) {
+        const prog = 1 - p.recoverFlashTimer / 0.45;
+        ctx.save();
+        ctx.strokeStyle = `rgba(103, 232, 249, ${(1 - prog) * 0.9})`;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(SURFER_SCREEN_X, p.y - 22, 24 + prog * 44, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
       const blinkSkip = p.invulnTimer > 0 && Math.floor(this.time * 16) % 2 === 0;
       if (!blinkSkip) {
         this.drawSurfer(
@@ -1714,6 +1727,25 @@
         ctx.fillText(pop.text, pop.x, pop.y);
       }
       ctx.globalAlpha = 1;
+
+      // Low-energy depletion warning vignette
+      if (lvl.hasEnergy && p.energy <= 0 && this.state === 'PLAYING') {
+        const pulse = 0.25 + 0.18 * Math.sin(this.time * 10);
+        const vig = ctx.createRadialGradient(
+          CANVAS_W * 0.5, CANVAS_H * 0.5, CANVAS_W * 0.25,
+          CANVAS_W * 0.5, CANVAS_H * 0.5, CANVAS_W * 0.65
+        );
+        vig.addColorStop(0, 'rgba(239, 68, 68, 0)');
+        vig.addColorStop(1, `rgba(220, 38, 38, ${pulse})`);
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+        const graceLeft = Math.max(0, 4.5 - p.energyZeroTimer).toFixed(1);
+        ctx.fillStyle = '#fecaca';
+        ctx.font = '900 16px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`ENERGY DEPLETED! RECHARGE IN ${graceLeft}s`, CANVAS_W * 0.5, 160);
+      }
     }
 
     drawPlayableWave(ctx, theme, refWorldX, lane = 0, alpha = 1, levelOverride = null) {
@@ -1964,6 +1996,12 @@
       ctx.font = '900 15px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('FINISH', 0, -152);
+      if (this.player && x > SURFER_SCREEN_X) {
+        const metersLeft = Math.max(0, Math.round((this.level.length - this.player.worldX) / 10));
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '800 12px "Segoe UI", sans-serif';
+        ctx.fillText(`${metersLeft}m`, 0, -182);
+      }
       ctx.restore();
     }
 
