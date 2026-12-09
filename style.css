@@ -410,6 +410,63 @@ html, body {
   to { opacity: 1; transform: translate(-50%, 0); }
 }
 
+/* TOUCH CONTROLS */
+.touch-controls {
+  display: none;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+  margin-top: 6px;
+}
+
+.touch-cluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+  flex-wrap: wrap;
+}
+
+.touch-right {
+  justify-content: flex-end;
+}
+
+.touch-btn {
+  background: rgba(4, 24, 48, 0.78);
+  border: 1.5px solid rgba(103, 232, 249, 0.55);
+  color: #f0f9ff;
+  border-radius: 14px;
+  font-weight: 800;
+  font-size: 0.82rem;
+  min-width: 52px;
+  height: 48px;
+  padding: 0 12px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.08s, background 0.1s;
+}
+
+.touch-btn.active, .touch-btn:active {
+  background: rgba(6, 182, 212, 0.85);
+  border-color: #ffffff;
+  transform: scale(0.95);
+}
+
+.touch-steer {
+  min-width: 60px;
+  height: 54px;
+  font-size: 1.15rem;
+}
+
+@media (hover: none) and (pointer: coarse), (max-width: 900px) {
+  .touch-controls {
+    display: flex;
+  }
+}
+
 /* OVERLAY SCREENS */
 .overlay-screen {
   position: absolute;

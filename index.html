@@ -116,6 +116,21 @@
 
       <!-- Floating tutorial / lane / wave indicator -->
       <div id="hud-banner" class="hud-banner hidden"></div>
+
+      <!-- On-screen Touch Controls (shown on touch/narrow viewports) -->
+      <div id="touch-controls" class="touch-controls" aria-label="Touch controls">
+        <div class="touch-cluster touch-left">
+          <button id="touch-left" class="touch-btn touch-steer" type="button" aria-label="Lean Left">◀</button>
+          <button id="touch-right" class="touch-btn touch-steer" type="button" aria-label="Lean Right">▶</button>
+        </div>
+        <div class="touch-cluster touch-right">
+          <button id="touch-switch" class="touch-btn touch-action hidden" type="button" aria-label="Activate Switch">SW [E]</button>
+          <button id="touch-carve" class="touch-btn touch-action hidden" type="button" aria-label="Power Carve">CARVE</button>
+          <button id="touch-recover" class="touch-btn touch-action" type="button" aria-label="Recover Balance">RECOVER</button>
+          <button id="touch-down" class="touch-btn touch-vertical" type="button" aria-label="Crouch or Lower Lane">▼</button>
+          <button id="touch-up" class="touch-btn touch-vertical" type="button" aria-label="Jump or Upper Lane">▲</button>
+        </div>
+      </div>
     </div>
 
     <!-- MAIN MENU -->

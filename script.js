@@ -120,6 +120,8 @@
       this.hudSwitchBadge = document.getElementById('hud-switch-badge');
       this.hudSwitchStatus = document.getElementById('hud-switch-status');
       this.hudBanner = document.getElementById('hud-banner');
+      this.touchSwitchBtn = document.getElementById('touch-switch');
+      this.touchCarveBtn = document.getElementById('touch-carve');
     }
 
     loadSave() {
@@ -337,6 +339,54 @@
       // Champion buttons
       document.getElementById('btn-play-again').addEventListener('click', () => this.startLevel(1));
       document.getElementById('btn-champ-menu').addEventListener('click', () => this.returnToMenu());
+
+      this.bindTouchControls();
+    }
+
+    bindTouchControls() {
+      const bindHold = (id, keyCode, onPress) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const press = (e) => {
+          e.preventDefault();
+          WaveAudio.init();
+          this.keys[keyCode] = true;
+          el.classList.add('active');
+          if (onPress && this.state === 'PLAYING') onPress();
+        };
+        const release = (e) => {
+          if (e) e.preventDefault();
+          this.keys[keyCode] = false;
+          el.classList.remove('active');
+        };
+        el.addEventListener('pointerdown', press);
+        el.addEventListener('pointerup', release);
+        el.addEventListener('pointercancel', release);
+        el.addEventListener('pointerleave', release);
+      };
+
+      const bindTap = (id, handler) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          WaveAudio.init();
+          el.classList.add('active');
+          if (this.state === 'PLAYING') handler();
+        });
+        const clear = () => el.classList.remove('active');
+        el.addEventListener('pointerup', clear);
+        el.addEventListener('pointercancel', clear);
+        el.addEventListener('pointerleave', clear);
+      };
+
+      bindHold('touch-left', 'ArrowLeft');
+      bindHold('touch-right', 'ArrowRight');
+      bindHold('touch-down', 'ArrowDown', () => this.triggerLaneDown());
+      bindTap('touch-up', () => this.triggerJumpOrLaneUp());
+      bindTap('touch-recover', () => this.triggerRecovery());
+      bindTap('touch-switch', () => this.tryActivateNearbySwitch());
+      bindTap('touch-carve', () => this.triggerPowerCarve());
     }
 
     handleKeyDown(e) {
@@ -523,6 +573,8 @@
 
       this.hudEnergyCard.classList.toggle('hidden', !this.level.hasEnergy);
       this.hudSwitchCard.classList.toggle('hidden', !this.level.hasEnergy);
+      if (this.touchSwitchBtn) this.touchSwitchBtn.classList.toggle('hidden', !this.level.hasEnergy);
+      if (this.touchCarveBtn) this.touchCarveBtn.classList.toggle('hidden', !this.level.hasEnergy);
 
       this.showBanner(this.level.tutorialHint, 4.8);
       this.updateHud();
