@@ -343,7 +343,22 @@
       const wasPressed = !!this.keys[e.code];
       this.keys[e.code] = true;
 
-      if (e.code === 'Escape' || e.code === 'KeyP') {
+      if (e.code === 'Escape') {
+        if (this.activeScreen === 'screen-levels' || this.activeScreen === 'screen-howto') {
+          this.showScreen('screen-menu');
+          return;
+        }
+        if (this.activeScreen === 'screen-sound') {
+          this.showScreen(this.soundBackTarget || 'screen-menu');
+          return;
+        }
+        if (this.state === 'PLAYING' || this.state === 'PAUSED') {
+          this.togglePause();
+        }
+        return;
+      }
+
+      if (e.code === 'KeyP') {
         if (this.state === 'PLAYING' || this.state === 'PAUSED') {
           this.togglePause();
         }
@@ -351,8 +366,31 @@
       }
 
       if (e.code === 'KeyR' && !wasPressed) {
-        if (this.state === 'PLAYING' || this.state === 'PAUSED' || this.state === 'GAMEOVER') {
+        if (['PLAYING', 'PAUSED', 'GAMEOVER', 'VICTORY'].includes(this.state)) {
           this.startLevel(this.currentLevelNum);
+          return;
+        }
+      }
+
+      if (e.code === 'Enter' && !wasPressed && !(e.target && e.target.tagName === 'BUTTON')) {
+        if (this.state === 'MENU' && this.activeScreen === 'screen-menu') {
+          this.startLevel(this.save.unlockedLevel);
+          return;
+        }
+        if (this.state === 'VICTORY') {
+          if (this.currentLevelNum < WaveLevels.count) {
+            this.startLevel(this.currentLevelNum + 1);
+          } else {
+            this.startLevel(this.currentLevelNum);
+          }
+          return;
+        }
+        if (this.state === 'GAMEOVER') {
+          this.startLevel(this.currentLevelNum);
+          return;
+        }
+        if (this.state === 'CHAMPION') {
+          this.startLevel(1);
           return;
         }
       }
@@ -373,6 +411,7 @@
     }
 
     showScreen(idOrNull) {
+      this.activeScreen = idOrNull;
       const screens = [
         'screen-menu', 'screen-levels', 'screen-howto', 'screen-sound',
         'screen-pause', 'screen-victory', 'screen-gameover', 'screen-champion'
