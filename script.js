@@ -88,6 +88,8 @@
 
       this.player = this.createEmptyPlayer();
       this.menuDemo = { worldX: 0, balance: 50 };
+      this.demoLevelMenu = WaveLevels.getLevel(1);
+      this.demoLevelChampion = WaveLevels.getLevel(10);
 
       this.bindEvents();
       this.refreshMenuSummary();
@@ -243,6 +245,17 @@
       });
       window.addEventListener('keyup', (e) => {
         this.keys[e.code] = false;
+      });
+      window.addEventListener('blur', () => {
+        this.keys = {};
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          this.keys = {};
+          if (this.state === 'PLAYING') {
+            this.togglePause();
+          }
+        }
       });
 
       // Main menu buttons
@@ -417,6 +430,7 @@
       this.fireworks = [];
       this.shakeTime = 0;
       this.lightningAlpha = 0;
+      this.keys = {};
       this.state = 'PLAYING';
 
       this.showScreen(null);
@@ -433,12 +447,14 @@
 
     returnToMenu() {
       this.state = 'MENU';
+      this.keys = {};
       this.hud.classList.add('hidden');
       this.refreshMenuSummary();
       this.showScreen('screen-menu');
     }
 
     togglePause() {
+      this.keys = {};
       if (this.state === 'PLAYING') {
         this.state = 'PAUSED';
         document.getElementById('pause-level-info').textContent =
@@ -605,8 +621,8 @@
     }
 
     // --- WAVE MATHEMATICS ---
-    getActiveWaveParams(worldX) {
-      const lvl = this.level;
+    getActiveWaveParams(worldX, levelOverride = null) {
+      const lvl = levelOverride || this.level;
       let type = lvl.wave.type;
       let amp = lvl.wave.amplitude;
       let wavelength = lvl.wave.wavelength;
@@ -625,7 +641,7 @@
         }
       }
 
-      const sw = this.player ? this.player.activeSwitches : null;
+      const sw = (!levelOverride && this.player) ? this.player.activeSwitches : null;
       if (sw) {
         if (sw.intensity > 0) {
           amp *= 0.56;
@@ -640,13 +656,13 @@
       return { type, amp, wavelength, speed, secondaryAmp, turbulence };
     }
 
-    getWaveY(worldX, t, lane = 0) {
-      const lvl = this.level;
+    getWaveY(worldX, t, lane = 0, levelOverride = null) {
+      const lvl = levelOverride || this.level;
       const baseLine = lvl.dualLanes
         ? (lane === 0 ? CANVAS_H * 0.46 : CANVAS_H * 0.69)
         : CANVAS_H * 0.62;
 
-      const p = this.getActiveWaveParams(worldX);
+      const p = this.getActiveWaveParams(worldX, lvl);
       const k = (Math.PI * 2) / p.wavelength;
       const phase = t * p.speed;
 
@@ -667,9 +683,9 @@
       return baseLine + y;
     }
 
-    getWaveSlope(worldX, t, lane = 0) {
+    getWaveSlope(worldX, t, lane = 0, levelOverride = null) {
       const dx = 5;
-      return (this.getWaveY(worldX + dx, t, lane) - this.getWaveY(worldX - dx, t, lane)) / (dx * 2);
+      return (this.getWaveY(worldX + dx, t, lane, levelOverride) - this.getWaveY(worldX - dx, t, lane, levelOverride)) / (dx * 2);
     }
 
     // --- MAIN UPDATE ---
@@ -694,10 +710,11 @@
 
     updateMenuBackground(dt) {
       this.menuDemo.worldX += 195 * dt;
-      this.updateBackdropElements(dt, 195);
+      this.updateBackdropElements(dt, 195, this.demoLevelMenu);
     }
 
-    updateBackdropElements(dt, scrollSpeed) {
+    updateBackdropElements(dt, scrollSpeed, levelOverride = null) {
+      const activeLvl = levelOverride || this.level;
       for (const c of this.clouds) {
         c.x -= (c.speed + scrollSpeed * 0.04) * dt;
         if (c.x < -180) c.x = CANVAS_W + 180;
@@ -706,7 +723,7 @@
         isl.x -= scrollSpeed * 0.09 * dt;
         if (isl.x + isl.width < -60) isl.x = CANVAS_W + 140;
       }
-      if (this.level && THEMES[this.level.theme].storm) {
+      if (activeLvl && THEMES[activeLvl.theme].storm) {
         for (const r of this.rainDrops) {
           r.x -= 160 * dt;
           r.y += r.speed * dt;
@@ -1017,6 +1034,7 @@
 
     beginWipeout(reason, detail) {
       this.state = 'WIPEOUT';
+      this.keys = {};
       this.wipeoutReason = reason;
       this.wipeoutDetail = detail;
       this.player.wipeoutTimer = 0.95;
@@ -1140,7 +1158,7 @@
 
     updateChampion(dt) {
       this.menuDemo.worldX += 260 * dt;
-      this.updateBackdropElements(dt, 260);
+      this.updateBackdropElements(dt, 260, this.demoLevelChampion);
       if (Math.random() < 0.08) {
         const fx = 180 + Math.random() * (CANVAS_W - 360);
         const fy = 100 + Math.random() * 200;
@@ -1168,6 +1186,7 @@
 
     triggerGameOver(reason, detail) {
       this.state = 'GAMEOVER';
+      this.keys = {};
       this.hud.classList.add('hidden');
       document.getElementById('gameover-reason').textContent = reason;
       document.getElementById('gameover-detail').textContent = detail;
@@ -1248,9 +1267,9 @@
         ctx.translate(sx, sy);
       }
 
-      const activeLevel = (this.state === 'MENU' || this.state === 'CHAMPION')
-        ? WaveLevels.getLevel(this.state === 'CHAMPION' ? 10 : 1)
-        : (this.level || WaveLevels.getLevel(1));
+      const activeLevel = this.state === 'MENU'
+        ? this.demoLevelMenu
+        : (this.state === 'CHAMPION' ? this.demoLevelChampion : (this.level || this.demoLevelMenu));
 
       const theme = THEMES[activeLevel.theme] || THEMES.tropical;
 
@@ -1258,8 +1277,7 @@
       this.drawIslands(ctx, theme);
 
       if (this.state === 'MENU' || this.state === 'CHAMPION') {
-        this.level = activeLevel;
-        this.drawDemoOceanAndSurfer(ctx, theme);
+        this.drawDemoOceanAndSurfer(ctx, theme, activeLevel);
         if (this.state === 'CHAMPION') this.drawFireworks(ctx);
       } else if (this.level) {
         this.drawGameplayScene(ctx, theme);
@@ -1374,15 +1392,15 @@
       ctx.fill();
     }
 
-    drawDemoOceanAndSurfer(ctx, theme) {
+    drawDemoOceanAndSurfer(ctx, theme, demoLevel) {
       this.drawWaveLayer(ctx, CANVAS_H * 0.57, 16, 480, 1.2, theme.farWave, 0.8);
       this.drawWaveLayer(ctx, CANVAS_H * 0.61, 22, 390, 1.6, theme.midWave, 2.1);
 
       const wx = this.menuDemo.worldX;
-      this.drawPlayableWave(ctx, theme, wx, 0);
+      this.drawPlayableWave(ctx, theme, wx, 0, 1, demoLevel);
 
-      const sy = this.getWaveY(wx, this.time, 0);
-      const slope = this.getWaveSlope(wx, this.time, 0);
+      const sy = this.getWaveY(wx, this.time, 0, demoLevel);
+      const slope = this.getWaveSlope(wx, this.time, 0, demoLevel);
       this.drawSurfer(ctx, SURFER_SCREEN_X, sy, Math.atan(slope), 50, false, false, false);
     }
 
@@ -1520,13 +1538,13 @@
       ctx.globalAlpha = 1;
     }
 
-    drawPlayableWave(ctx, theme, refWorldX, lane = 0, alpha = 1) {
+    drawPlayableWave(ctx, theme, refWorldX, lane = 0, alpha = 1, levelOverride = null) {
       ctx.save();
       ctx.globalAlpha = alpha;
       const points = [];
       for (let sx = 0; sx <= CANVAS_W; sx += 14) {
         const wx = refWorldX + (sx - SURFER_SCREEN_X);
-        const wy = this.getWaveY(wx, this.time, lane);
+        const wy = this.getWaveY(wx, this.time, lane, levelOverride);
         points.push({ sx, wy });
       }
 
