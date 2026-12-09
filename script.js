@@ -464,6 +464,8 @@
       this.player.energy = this.level.maxEnergy;
       this.timeRemaining = this.level.timeLimit;
       this.elapsedTime = 0;
+      this.lastCountdownSec = null;
+      WaveAudio.setPaused(false);
       this.particles = [];
       this.popups = [];
       this.fireworks = [];
@@ -487,6 +489,7 @@
     returnToMenu() {
       this.state = 'MENU';
       this.keys = {};
+      WaveAudio.setPaused(false);
       this.hud.classList.add('hidden');
       this.refreshMenuSummary();
       this.showScreen('screen-menu');
@@ -496,11 +499,13 @@
       this.keys = {};
       if (this.state === 'PLAYING') {
         this.state = 'PAUSED';
+        WaveAudio.setPaused(true);
         document.getElementById('pause-level-info').textContent =
           `Level ${this.level.id} — ${this.level.name}`;
         this.showScreen('screen-pause');
       } else if (this.state === 'PAUSED') {
         this.state = 'PLAYING';
+        WaveAudio.setPaused(false);
         this.showScreen(null);
       }
     }
@@ -606,7 +611,7 @@
       }
       p.energy -= cost;
       p.carveTimer = 2.4;
-      WaveAudio.playEnergy();
+      WaveAudio.playCarve();
       this.addPopup(SURFER_SCREEN_X, p.y - 70, 'POWER CARVE!', '#22d3ee');
     }
 
@@ -791,6 +796,11 @@
         this.timeRemaining = 0;
         this.triggerGameOver('TIME EXPIRED!', 'The countdown hit zero before you reached the finish zone.');
         return;
+      }
+      const ceilSec = Math.ceil(this.timeRemaining);
+      if (ceilSec <= 5 && ceilSec !== this.lastCountdownSec) {
+        this.lastCountdownSec = ceilSec;
+        WaveAudio.playCountdownTick(ceilSec <= 2);
       }
 
       if (this.bannerTimer > 0) {

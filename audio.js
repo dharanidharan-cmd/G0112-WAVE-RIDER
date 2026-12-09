@@ -92,6 +92,15 @@
       this.ambientFilter.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.1);
     }
 
+    setPaused(paused) {
+      if (!this.ctx) return;
+      if (paused && this.ctx.state === 'running') {
+        this.ctx.suspend().catch(() => {});
+      } else if (!paused && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    }
+
     tone(freq, endFreq, duration, type = 'sine', gainVal = 0.2, delay = 0) {
       if (!this.sfxEnabled) return;
       this.init();
@@ -185,6 +194,17 @@
 
     playLowEnergy() {
       this.tone(220, 180, 0.12, 'square', 0.14);
+    }
+
+    playCarve() {
+      this.noiseBurst(0.28, 1450, 0.14);
+      this.tone(320, 680, 0.22, 'triangle', 0.16);
+      this.tone(640, 1020, 0.18, 'sine', 0.12, 0.05);
+    }
+
+    playCountdownTick(urgent = false) {
+      const freq = urgent ? 880 : 660;
+      this.tone(freq, freq * 0.96, 0.08, 'sine', 0.14);
     }
 
     playVictory() {
