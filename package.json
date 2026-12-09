@@ -1,0 +1,9 @@
+{
+  "name": "g0112-wave-rider",
+  "version": "1.0.0",
+  "description": "WAVE RIDER (G0112) — 10-stage HTML5 Canvas arcade surfing game",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  },
+  "license": "MIT"
+}
