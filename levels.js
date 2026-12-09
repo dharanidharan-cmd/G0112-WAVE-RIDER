@@ -695,7 +695,44 @@
     buildLevel10
   ];
 
-  global.WaveLevels = {
+  const VALID_THEMES = new Set([
+    'tropical', 'sunny', 'azure', 'turquoise', 'golden',
+    'twilight', 'storm', 'bioluminescent', 'crimson', 'sunset_storm'
+  ]);
+
+  function validateLevel(lvl) {
+    const errors = [];
+    if (!lvl || typeof lvl.id !== 'number') errors.push('Missing numeric level id');
+    if (!lvl.name) errors.push(`Level ${lvl.id}: missing name`);
+    if (!VALID_THEMES.has(lvl.theme)) errors.push(`Level ${lvl.id}: invalid theme ${lvl.theme}`);
+    if (!(lvl.length > 0)) errors.push(`Level ${lvl.id}: length must be positive`);
+    if (!(lvl.timeLimit > 0)) errors.push(`Level ${lvl.id}: timeLimit must be positive`);
+    if (!(lvl.baseSpeed > 0)) errors.push(`Level ${lvl.id}: baseSpeed must be positive`);
+    if (!lvl.wave || !(lvl.wave.amplitude > 0) || !(lvl.wave.wavelength > 0)) {
+      errors.push(`Level ${lvl.id}: invalid wave physics`);
+    }
+    if (!Array.isArray(lvl.markers) || lvl.markers.length < lvl.requiredMarkers) {
+      errors.push(`Level ${lvl.id}: requiredMarkers exceeds markers count`);
+    }
+    for (const m of lvl.markers || []) {
+      if (m.x <= 0 || m.x >= lvl.length) errors.push(`Level ${lvl.id}: marker x=${m.x} out of bounds`);
+    }
+    for (const ob of lvl.obstacles || []) {
+      if (ob.x <= 0 || ob.x >= lvl.length) errors.push(`Level ${lvl.id}: obstacle x=${ob.x} out of bounds`);
+    }
+    for (const sw of lvl.switches || []) {
+      if (sw.x <= 0 || sw.x >= lvl.length) errors.push(`Level ${lvl.id}: switch x=${sw.x} out of bounds`);
+    }
+    for (const ep of lvl.energyPickups || []) {
+      if (ep.x <= 0 || ep.x >= lvl.length) errors.push(`Level ${lvl.id}: pickup x=${ep.x} out of bounds`);
+    }
+    for (const cp of lvl.checkpoints || []) {
+      if (cp.x <= 0 || cp.x >= lvl.length) errors.push(`Level ${lvl.id}: checkpoint x=${cp.x} out of bounds`);
+    }
+    return errors;
+  }
+
+  const WaveLevels = {
     count: BUILDERS.length,
     getLevel(levelNumber) {
       const idx = Math.max(0, Math.min(BUILDERS.length - 1, levelNumber - 1));
@@ -713,6 +750,19 @@
           hasEnergy: lvl.hasEnergy
         };
       });
+    },
+    validateLevel,
+    validateAll() {
+      const allErrors = [];
+      for (let i = 1; i <= BUILDERS.length; i++) {
+        allErrors.push(...validateLevel(this.getLevel(i)));
+      }
+      return allErrors;
     }
   };
-})(window);
+
+  global.WaveLevels = WaveLevels;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = WaveLevels;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -223,4 +223,7 @@
   }
 
   global.WaveAudio = new SoundEngine();
-})(window);
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { SoundEngine, WaveAudio: global.WaveAudio };
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
