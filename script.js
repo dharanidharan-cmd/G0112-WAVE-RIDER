@@ -1430,8 +1430,9 @@
         } else {
           this.hudSwitchBadge.textContent = 'READY';
           const nextSw = lvl.switches.find((s) => !s.activated && s.x > p.worldX - 80);
+          const laneTag = nextSw && lvl.dualLanes ? (nextSw.lane === 1 ? ' [LOWER]' : ' [UPPER]') : '';
           this.hudSwitchStatus.textContent = nextSw
-            ? `Next: ${nextSw.label} (${Math.max(0, Math.round((nextSw.x - p.worldX) / 10))}m)`
+            ? `Next: ${nextSw.label}${laneTag} (${Math.max(0, Math.round((nextSw.x - p.worldX) / 10))}m)`
             : 'All course switches handled.';
         }
       }
@@ -1637,8 +1638,12 @@
       for (const sw of lvl.switches) {
         const sx = SURFER_SCREEN_X + (sw.x - p.worldX);
         if (sx < -100 || sx > CANVAS_W + 100) continue;
+        const offLane = lvl.dualLanes && (sw.lane || 0) !== p.lane;
         const sy = this.getWaveY(sw.x, this.time, sw.lane || 0) + sw.yOffset;
-        this.drawSwitchBeacon(ctx, sx, sy, sw, Math.abs(sw.x - p.worldX) < 190);
+        ctx.save();
+        if (offLane) ctx.globalAlpha = 0.42;
+        this.drawSwitchBeacon(ctx, sx, sy, sw, !offLane && Math.abs(sw.x - p.worldX) < 190);
+        ctx.restore();
       }
 
       // Energy Pickups
@@ -1646,8 +1651,12 @@
         if (ep.collected) continue;
         const ex = SURFER_SCREEN_X + (ep.x - p.worldX);
         if (ex < -60 || ex > CANVAS_W + 60) continue;
+        const offLane = lvl.dualLanes && (ep.lane || 0) !== p.lane;
         const ey = this.getWaveY(ep.x, this.time, ep.lane || 0) + ep.yOffset + Math.sin(this.time * 5 + ep.x) * 5;
+        ctx.save();
+        if (offLane) ctx.globalAlpha = 0.38;
         this.drawEnergyOrb(ctx, ex, ey);
+        ctx.restore();
       }
 
       // Markers
@@ -1655,8 +1664,12 @@
         if (m.collected) continue;
         const mx = SURFER_SCREEN_X + (m.x - p.worldX);
         if (mx < -60 || mx > CANVAS_W + 60) continue;
+        const offLane = lvl.dualLanes && (m.lane || 0) !== p.lane;
         const my = this.getWaveY(m.x, this.time, m.lane || 0) + m.yOffset + Math.sin(this.time * 4 + m.glowPhase) * 5;
+        ctx.save();
+        if (offLane) ctx.globalAlpha = 0.38;
         this.drawMarker(ctx, mx, my, m.isFinalPath);
+        ctx.restore();
       }
 
       // Obstacles
@@ -1664,9 +1677,13 @@
       for (const ob of lvl.obstacles) {
         const ox = SURFER_SCREEN_X + (ob.x - p.worldX);
         if (ox < -100 || ox > CANVAS_W + 100) continue;
+        const offLane = lvl.dualLanes && ob.lane !== undefined && ob.lane !== p.lane;
         const oy = this.getWaveY(ob.x, this.time, ob.lane || 0) + ob.yOffset;
         const faded = (ob.clearedBySafeRoute || ob.calmedBySafeRoute) && safeRouteOn;
+        ctx.save();
+        if (offLane && !faded) ctx.globalAlpha = 0.35;
         this.drawObstacle(ctx, ox, oy, ob, faded);
+        ctx.restore();
       }
 
       // Surfer
