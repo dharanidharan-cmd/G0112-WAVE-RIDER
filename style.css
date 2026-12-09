@@ -861,6 +861,20 @@ html, body {
   letter-spacing: 0.6px;
 }
 
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid #fde047;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 .result-item strong {
   font-size: 1.05rem;
   color: #ffffff;

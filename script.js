@@ -125,11 +125,12 @@
     }
 
     loadSave() {
+      const prefersReducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
       const defaults = {
         unlockedLevel: 1,
         bestScores: {},
         levelStats: {},
-        audio: { volume: 70, sfx: true, ambient: true }
+        audio: { volume: 70, sfx: true, ambient: true, screenShake: !prefersReducedMotion }
       };
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -155,11 +156,13 @@
     }
 
     applyAudioSettings() {
-      const { volume, sfx, ambient } = this.save.audio;
+      const { volume, sfx, ambient, screenShake } = this.save.audio;
       document.getElementById('opt-volume').value = volume;
       document.getElementById('opt-volume-val').textContent = `${volume}%`;
       document.getElementById('opt-sfx').checked = sfx;
       document.getElementById('opt-ambient').checked = ambient;
+      const shakeInput = document.getElementById('opt-shake');
+      if (shakeInput) shakeInput.checked = screenShake !== false;
       WaveAudio.setVolume(volume / 100);
       WaveAudio.setSfxEnabled(sfx);
       WaveAudio.setAmbientEnabled(ambient);
@@ -306,6 +309,17 @@
         WaveAudio.setAmbientEnabled(e.target.checked);
         this.writeSave();
       });
+      const optShake = document.getElementById('opt-shake');
+      if (optShake) {
+        optShake.addEventListener('change', (e) => {
+          this.save.audio.screenShake = e.target.checked;
+          if (!e.target.checked) {
+            this.shakeTime = 0;
+            this.shakeMag = 0;
+          }
+          this.writeSave();
+        });
+      }
       document.getElementById('btn-test-sound').addEventListener('click', () => {
         WaveAudio.playMarker(3);
       });
@@ -632,6 +646,7 @@
     }
 
     triggerShake(mag = 8, duration = 0.28) {
+      if (this.save && this.save.audio && this.save.audio.screenShake === false) return;
       this.shakeMag = Math.max(this.shakeMag, mag);
       this.shakeTime = Math.max(this.shakeTime, duration);
     }
