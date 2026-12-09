@@ -276,7 +276,11 @@
       });
 
       // Back buttons
-      document.getElementById('btn-levels-back').addEventListener('click', () => this.showScreen('screen-menu'));
+      document.getElementById('btn-levels-back').addEventListener('click', () => {
+        this.disarmResetProgress();
+        this.showScreen('screen-menu');
+      });
+      document.getElementById('btn-reset-progress').addEventListener('click', () => this.handleResetProgressClick());
       document.getElementById('btn-howto-back').addEventListener('click', () => this.showScreen('screen-menu'));
       document.getElementById('btn-sound-back').addEventListener('click', () => {
         this.showScreen(this.soundBackTarget || 'screen-menu');
@@ -345,6 +349,7 @@
 
       if (e.code === 'Escape') {
         if (this.activeScreen === 'screen-levels' || this.activeScreen === 'screen-howto') {
+          this.disarmResetProgress();
           this.showScreen('screen-menu');
           return;
         }
@@ -460,6 +465,36 @@
         }
         grid.appendChild(tile);
       });
+    }
+
+    handleResetProgressClick() {
+      const btn = document.getElementById('btn-reset-progress');
+      if (!btn) return;
+      if (!this.resetArmed) {
+        this.resetArmed = true;
+        btn.textContent = 'CONFIRM RESET?';
+        btn.classList.add('armed');
+        clearTimeout(this.resetArmTimer);
+        this.resetArmTimer = setTimeout(() => this.disarmResetProgress(), 3500);
+        return;
+      }
+      this.disarmResetProgress();
+      this.save.unlockedLevel = 1;
+      this.save.bestScores = {};
+      this.save.levelStats = {};
+      this.writeSave();
+      this.renderLevelSelect();
+      this.refreshMenuSummary();
+    }
+
+    disarmResetProgress() {
+      this.resetArmed = false;
+      clearTimeout(this.resetArmTimer);
+      const btn = document.getElementById('btn-reset-progress');
+      if (btn) {
+        btn.textContent = 'RESET PROGRESS';
+        btn.classList.remove('armed');
+      }
     }
 
     startLevel(levelNum) {

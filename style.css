@@ -539,6 +539,26 @@ html, body {
   margin-bottom: 18px;
   border-bottom: 1px solid rgba(103, 232, 249, 0.22);
   padding-bottom: 12px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.modal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-danger {
+  background: rgba(127, 29, 29, 0.85);
+  border-color: rgba(248, 113, 113, 0.5);
+  color: #fecaca;
+}
+
+.btn-danger.armed {
+  background: #dc2626;
+  border-color: #fca5a5;
+  color: #ffffff;
 }
 
 .modal-header h2, .modal-card h2 {
