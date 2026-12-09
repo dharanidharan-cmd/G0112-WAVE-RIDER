@@ -1146,16 +1146,29 @@
       const energyBonus = lvl.hasEnergy ? Math.round(p.energy * 6) : 0;
       const finalScore = Math.round(p.score) + timeBonus + stabilityBonus + energyBonus;
 
+      // Compute 1-3 star rating
+      const allMarkers = p.markersCollected >= lvl.markers.length;
+      let stars = 1;
+      if (allMarkers || (stabilityPct >= 75 && this.timeRemaining >= lvl.timeLimit * 0.2)) {
+        stars = 2;
+      }
+      if (allMarkers && stabilityPct >= 75 && this.timeRemaining >= lvl.timeLimit * 0.2) {
+        stars = 3;
+      }
+
       // Save progress
       const prevBest = this.save.bestScores[lvl.id] || 0;
+      const prevStats = this.save.levelStats[lvl.id] || {};
+      const runTime = Number(this.elapsedTime.toFixed(1));
       if (finalScore > prevBest) {
         this.save.bestScores[lvl.id] = finalScore;
       }
       this.save.levelStats[lvl.id] = {
         score: Math.max(prevBest, finalScore),
-        markers: p.markersCollected,
-        maxCombo: p.maxCombo,
-        time: Number(this.elapsedTime.toFixed(1))
+        markers: Math.max(prevStats.markers || 0, p.markersCollected),
+        maxCombo: Math.max(prevStats.maxCombo || 1, p.maxCombo),
+        time: prevStats.time ? Math.min(prevStats.time, runTime) : runTime,
+        stars: Math.max(prevStats.stars || 0, stars)
       };
       if (lvl.id >= this.save.unlockedLevel && lvl.id < WaveLevels.count) {
         this.save.unlockedLevel = lvl.id + 1;
@@ -1170,6 +1183,13 @@
         this.state = 'VICTORY';
         WaveAudio.playVictory();
         document.getElementById('victory-level-name').textContent = `LEVEL ${lvl.id} — ${lvl.name}`;
+        const starsEl = document.getElementById('vic-stars');
+        if (starsEl) {
+          starsEl.innerHTML = [1, 2, 3]
+            .map((n) => `<span class="${n <= stars ? 'star-lit' : 'star-dim'}">★</span>`)
+            .join('');
+          starsEl.setAttribute('aria-label', `${stars} out of 3 stars`);
+        }
         document.getElementById('vic-markers').textContent = `${p.markersCollected} / ${lvl.requiredMarkers}`;
         document.getElementById('vic-score').textContent = finalScore.toLocaleString();
         document.getElementById('vic-combo').textContent = `x${p.maxCombo}`;

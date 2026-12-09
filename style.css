@@ -706,6 +706,23 @@ html, body {
   border: 1px solid rgba(34, 197, 94, 0.5);
 }
 
+.victory-stars {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  font-size: 2rem;
+  margin: 8px 0 4px;
+}
+
+.victory-stars .star-lit {
+  color: #fbbf24;
+  text-shadow: 0 0 14px rgba(251, 191, 36, 0.75);
+}
+
+.victory-stars .star-dim {
+  color: rgba(148, 163, 184, 0.35);
+}
+
 .gameover-tag {
   background: rgba(239, 68, 68, 0.22);
   color: #fca5a5;
