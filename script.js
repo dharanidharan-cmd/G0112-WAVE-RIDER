@@ -425,8 +425,9 @@
     refreshMenuSummary() {
       const unlocked = this.save.unlockedLevel;
       const totalBest = Object.values(this.save.bestScores).reduce((a, b) => a + b, 0);
+      const totalStars = Object.values(this.save.levelStats).reduce((a, s) => a + (s && s.stars ? s.stars : 0), 0);
       document.getElementById('menu-progress-summary').textContent =
-        `Unlocked: ${unlocked} / 10 Levels • Total Best Score: ${totalBest.toLocaleString()}`;
+        `Unlocked: ${unlocked}/10 • Stars: ${totalStars}/30 ★ • Best Score: ${totalBest.toLocaleString()}`;
     }
 
     renderLevelSelect() {
@@ -436,17 +437,23 @@
       summaries.forEach((lvl) => {
         const unlocked = lvl.id <= this.save.unlockedLevel;
         const best = this.save.bestScores[lvl.id] || 0;
+        const stats = this.save.levelStats[lvl.id];
+        const stars = stats && stats.stars ? stats.stars : (best > 0 ? 1 : 0);
+        const starsDisplay = unlocked
+          ? `<span class="level-stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>`
+          : '🔒';
         const tile = document.createElement('button');
         tile.className = `level-tile${unlocked ? '' : ' locked'}`;
         tile.disabled = !unlocked;
         tile.innerHTML = `
           <div class="level-tile-top">
             <span>LEVEL ${lvl.id}</span>
-            <span>${unlocked ? '★' : '🔒'}</span>
+            <span>${starsDisplay}</span>
           </div>
           <div class="level-tile-name">${lvl.name}</div>
           <div class="level-tile-diff">${lvl.difficulty}</div>
           <div class="level-tile-score">${unlocked ? (best > 0 ? `Best: ${best.toLocaleString()}` : 'Ready to Surf') : 'Locked'}</div>
+          ${unlocked && stats ? `<div class="level-tile-meta">${stats.time}s • x${stats.maxCombo} combo</div>` : ''}
         `;
         if (unlocked) {
           tile.addEventListener('click', () => this.startLevel(lvl.id));
